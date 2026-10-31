@@ -14,6 +14,7 @@ This mod is meant to be installed alongside any number of compatible Sprite Pack
 - New in 1.3.0: individual sprites for Unown and Castform are now supported. Each letter/form can have its own normal and shiny sprites.
 - If a sprite isn't provided by the Sprite Pack mod, the normal ("vanilla") sprite will be used for that Pokemon.
 - Players can rescale backsprites with a handy mod setting that can rescale all of them or leave gen1 alone, which solves the problem of backsprites having different scales across gens.
+- new in v.1.3.1: exporting chosen sprite pack option for other mods to read the setting more easily
 
 ## Creating Sprite Pack Mods
 An example Sprite Pack Mod can be found in the releases tab. It was made to be as easy to customize as possible, needing basically no coding knowledge. Its included guide describes exactly what changes need to be made to the included Config and manifest files in order to customize the Sprite Pack mod.

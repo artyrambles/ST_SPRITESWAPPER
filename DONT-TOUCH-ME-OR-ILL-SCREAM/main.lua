@@ -30,10 +30,14 @@ return function(mod)
   }
 
   local pack_choices = { { "NONE", "NONE" } }
+  local function setExports(key, value) -- added this in v1.3.1 for compatibility with other mods
+    mod.exports[key] = value
+  end
 
   mod.events:on("mod.options_changed", function(e)
     if e.mod.id == mod.id then
       mod.save:set("chosenpack", (mod.options:get("packchoice", "NONE")))
+      setExports("spritepack", mod.options:get("packchoice", "NONE")) -- added this in v1.3.1 for compatibility with other mods
       mod.save:set("useshinies", (mod.options:get("useshinies", false)))
       mod.save:set("backspritescale", (mod.options:get("backspritescale", -2))) -- copypaste mishap fixed in 0.0.2 -- also fixed default/fallback value for this in 1.0.0 so it doesn't reset itself back to default constantly. also defaults to 1 now.
     end
@@ -52,7 +56,7 @@ return function(mod)
     --local patched_pokemon = deepCopyPokemon(id) -- removed this in 1.1.0, since the pokemon data no longer gets copied and overriden but just patched once now. it was pointless to override anyway since changing the backsprite scale option at runtime doesn't work.
     --mod.log:info(tostring(id))
     local backscale = mod.options:get("backspritescale", -2)
-    if not backscale_detected then 
+    if not backscale_detected then
       backscale_detected = true
       local Version = require("src.core.GameVersion")
       which_gen = Version.generation() -- added this new check in 1.1.0
@@ -81,10 +85,8 @@ return function(mod)
       end
     end
 
-    if which_gen <= 1 then -- in gen3 and gen2 the battleScaleBack seems to cause a crash under api v3, so don't apply the patch there for now
     --patched_pokemon.battleScaleBack = backscale_cache -- temporarily set all of these to 1 since we need to adjust it again after the freeze anyway -- removed this in 1.1.0
-      mod.content.pokemon:patch(id, {battleScaleBack = backscale_cache})
-    end
+      mod.content.pokemon:patch(id, {battleScaleBack = backscale_cache}) -- re-enabled this in v.1.3.1 since the API was fixed (allegedly)
   end
 
   mod.events:on("mods.loaded", function(e)
@@ -108,6 +110,7 @@ return function(mod)
           choices = {{"1x", 1}, {"2x", 2}, {"gen1 2x", -2}, {"half", 0.5}}} -- "gen1 2x" and "half" option added in v1.0.0. removed 4x option since i can't imagine a single usecase for it.
           -- "gen1 2x": scale ONLY gen1 sprites to 2x (as is default for gen1) and all other to 1x
       })
+      setExports("spritepack", mod.save:get("chosenpack", "NONE")) -- added in v.1.3.1, initial setting for the export
     end
   end)
 
