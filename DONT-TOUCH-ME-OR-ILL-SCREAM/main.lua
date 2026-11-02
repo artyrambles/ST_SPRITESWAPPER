@@ -40,6 +40,7 @@ return function(mod)
       setExports("spritepack", mod.options:get("packchoice", "NONE")) -- added this in v1.3.1 for compatibility with other mods
       mod.save:set("useshinies", (mod.options:get("useshinies", false)))
       mod.save:set("backspritescale", (mod.options:get("backspritescale", -2))) -- copypaste mishap fixed in 0.0.2 -- also fixed default/fallback value for this in 1.0.0 so it doesn't reset itself back to default constantly. also defaults to 1 now.
+      setExports("backspritescale", mod.options:get("backspritescale", -2)) -- added this in v1.3.1 for compatibility with other mods
     end
   end)
 
@@ -111,6 +112,7 @@ return function(mod)
           -- "gen1 2x": scale ONLY gen1 sprites to 2x (as is default for gen1) and all other to 1x
       })
       setExports("spritepack", mod.save:get("chosenpack", "NONE")) -- added in v.1.3.1, initial setting for the export
+      setExports("backspritescale", mod.save:get("backspritescale", -2))
     end
   end)
 
@@ -119,20 +121,20 @@ return function(mod)
     --mod.log:info("Starting pokemon.sprite wrapped function!")
     path = next(path, ctx)
     local side = ctx.side == "back" and "back" or "front"
-    if tostring(ctx.species) == "GYARADOS" then -- was testing stuff here
-     mod.log:info(tostring(ctx.shiny))
+    --if tostring(ctx.species) == "GYARADOS" then -- was testing stuff here
+     --mod.log:info(tostring(ctx.shiny))
       --local pkmndata = mod.content.pokemon:get(ctx.species)
       --mod.log:info(helpers.tprint(pkmndata))
-    for k, v in pairs(ctx) do
-      if k == "data" then
-        mod.log:info(k .. tostring(table.concat(v, ", ")))
-      else
-        mod.log:info(k .. tostring(v))
-      end
-    end
+    -- for k, v in pairs(ctx) do
+    --   if k == "data" then
+    --     mod.log:info(k .. tostring(table.concat(v, ", ")))
+    --   else
+    --     mod.log:info(k .. tostring(v))
+    --   end
+    -- end
     --else
       --mod.log:info(ctx.species)
-    end
+    --end
     local pkmn = ctx.mon
     local shinymon = false
     if pkmn and which_gen < 2 then -- this can be nil if it's not a battler in the battle screen.
@@ -173,12 +175,12 @@ return function(mod)
           sprite_file = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/shiny/".. ctx.species .. uletter .. cform .. ".png"
           local sprite_exists = helpers.imgExistsBool(sprite_file)
           ctx.trueColor = sprite_exists and lmod.exports.trueColorShinySprites
-          mod.log:info("[ST_SPRITESWAPPER] Loading sprite from file: ".. sprite_file)
+          --mod.log:info("[ST_SPRITESWAPPER] Loading sprite from file: ".. sprite_file)
           return sprite_exists and sprite_file or path
         else
           local sprite_file = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/normal/".. ctx.species .. uletter .. cform .. ".png"
           local sprite_exists = helpers.imgExistsBool(sprite_file)
-          mod.log:info("[ST_SPRITESWAPPER] Loading sprite from file: ".. sprite_file)
+          --mod.log:info("[ST_SPRITESWAPPER] Loading sprite from file: ".. sprite_file)
           ctx.trueColor = sprite_exists and lmod.exports.trueColorSprites
           return sprite_exists and sprite_file or path
         end
@@ -197,7 +199,7 @@ return function(mod)
   which_gen = Version.generation()
   if which_gen >= 0 then -- no longer necessary since it won't crash the game in gen3 anymore in api v3, remove check in next version
     mod.hooks:wrap("pokemon.icon", function(next, path, ctx)
-      mod.log:info("pokemon.icon hook has fired.")
+     -- mod.log:info("pokemon.icon hook has fired.")
       path = next(path, ctx)
       local pkmn = ctx.mon
       local shinymon = ctx.shiny and true or false -- handles the shiny status if it came from the hook already, otherwise will check its DVs (changed in 1.2.0)
