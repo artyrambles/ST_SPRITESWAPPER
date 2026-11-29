@@ -148,6 +148,8 @@ return function(mod)
       local uletter = ""
       if tostring(ctx.species) == "UNOWN" then
         uletter = "_" .. unown_letters[ctx.letter]
+        if uletter == "_?" then uletter = "_QM" end -- new handling for ? and !
+        if uletter == "_!" then uletter = "_EM" end -- since ? isn't allowed in filenames
       end
       local cform = ""
       if tostring(ctx.species) == "CASTFORM" then
@@ -243,8 +245,8 @@ return function(mod)
 
   -- drafting up stuff for next version of the mod
   -- for reference, this would be the way to replace a overworld walk sprite
-  -- local swap_file = mod.path .. "/assets/trainer/" .. "kris.png"
-  -- mod.content.sprites:patch("SPRITE_RED", { image = swap_file, frames = 6 })
+  local swap_file = mod.path .. "/assets/trainer/" .. "kris.png"
+  mod.content.sprites:patch("SPRITE_RED", { image = swap_file, frames = 6 })
 
   -- mod.hooks:wrap("player.sprite", function(next, path, ctx)
   --   path = next(path, ctx)
