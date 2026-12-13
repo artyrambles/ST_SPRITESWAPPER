@@ -3,7 +3,7 @@ return function(mod)
 
   local module_path = mod.path .. "/DONT-TOUCH-ME-OR-ILL-SCREAM/"
   local helpers = require(module_path .. "Helpers")
-  local Stats = require("src.pokemon.Stats") -- needed for the recomp's native shiny pokemon detection
+  local Stats = require("src.pokemon.Stats") -- needed for the recomp's native shiny pokemon detection -- note to self, update this sometime since mons can now be shiny regardless of their DVs
 
   local loaded_sprite_packs = {}
   local loaded_animations = {} -- structure: {speciesId = {animated file ref, loop?}, ..., ...} -- WIP!!
@@ -44,23 +44,15 @@ return function(mod)
     end
   end)
 
-  -- trying to alter an existing pokemon's data without making sure it's complete will cause errors. so you first gotta copy the existing data as a template.
-  local function deepCopyPokemon(pid)
-    local real_pokemon = mod.content.pokemon:get(pid)
-    assert(real_pokemon, pid .. " is missing from the imported base pokemon data.")
-    local new_pokemon = {}
-    for key, value in pairs(real_pokemon) do new_pokemon[key] = value end
-    return new_pokemon
-  end
+  -- removed the deepCopyPokemon function here since it hasn't been used since v1.1.0
 
   for id, mon in mod.content.pokemon:each() do
-    --local patched_pokemon = deepCopyPokemon(id) -- removed this in 1.1.0, since the pokemon data no longer gets copied and overriden but just patched once now. it was pointless to override anyway since changing the backsprite scale option at runtime doesn't work.
-    --mod.log:info(tostring(id))
     local backscale = mod.options:get("backspritescale", -2)
     if not backscale_detected then
       backscale_detected = true
-      local Version = require("src.core.GameVersion")
-      which_gen = Version.generation() -- added this new check in 1.1.0
+      --local Version = require("src.core.GameVersion")
+      --which_gen = Version.generation() -- added this new check in 1.1.0
+      which_gen = mod.generation -- new API method now in use since v1.3.2
       if not gen_detected and (which_gen == 2 or which_gen == 3) then -- alternatively could check if at any point the dex number exceeds 151 here.
         mod.log:info("Running a gen2 or gen3 game, apparently!")
       elseif not gen_detected then
@@ -87,7 +79,7 @@ return function(mod)
     end
 
     --patched_pokemon.battleScaleBack = backscale_cache -- temporarily set all of these to 1 since we need to adjust it again after the freeze anyway -- removed this in 1.1.0
-      mod.content.pokemon:patch(id, {battleScaleBack = backscale_cache}) -- re-enabled this in v.1.3.1 since the API was fixed (allegedly)
+    mod.content.pokemon:patch(id, {battleScaleBack = backscale_cache}) -- re-enabled this in v.1.3.1 since the API was fixed (allegedly)
   end
 
   mod.events:on("mods.loaded", function(e)
@@ -119,7 +111,7 @@ return function(mod)
   -- change the mon's sprites when they are requested by the game's visuals
   mod.hooks:wrap("pokemon.sprite", function(next, path, ctx)
     --mod.log:info("Starting pokemon.sprite wrapped function!")
-    path = next(path, ctx)
+    --path = next(path, ctx)
     local side = ctx.side == "back" and "back" or "front"
     --if tostring(ctx.species) == "GYARADOS" then -- was testing stuff here
      --mod.log:info(tostring(ctx.shiny))
@@ -137,6 +129,7 @@ return function(mod)
     --end
     local pkmn = ctx.mon
     local shinymon = false
+    
     if pkmn and which_gen < 2 then -- this can be nil if it's not a battler in the battle screen.
       shinymon = Stats.isShiny(pkmn.dvs) -- updated to handle gen1 as a special case
     else
@@ -170,21 +163,108 @@ return function(mod)
           sprite_dimensions_w = fallback_sprite_dimensions
           sprite_dimensions_h = fallback_sprite_dimensions
         end
+
+        -- new gen3 (emerald) animation feature approach starts here ---------
+        local anim_frame = false
+        if mod.generation >= 3 then -- no need to check for this in the first two gens
+          if ctx.frame and ctx.frame >= 1 then
+            --mod.log:info(tostring(ctx.kind))
+            anim_frame = true
+          end
+        end
+        -- gen3 animation feature end ----------------------------------------
+
+        -- now for gen2 (crystal)---------------------------------------------
+        local gen2_anim = false
+        local gen2_anim_path = "sheet_"
+        if mod.generation == 2 then
+          if ctx.kind == "battle_anim" or ctx.kind == "summary_anim" or ctx.kind == "hof_anim" then
+            gen2_anim = true
+          else 
+            gen2_anim = false
+          end
+            -- mod.log:info(tostring(ctx.kind))
+            -- mod.log:info(tostring(ctx.side))
+            -- local flip = false
+            -- if ctx.kind == "summary_anim" then
+            --   mod.log:info(helpers.tprint(ctx.data.pokemon[ctx.species].anim))
+            --   --flip = true
+            -- end
+            -- mod.log:info(tostring(ctx.data.picAnim))
+            --anim_frame = true
+          --end
+        end
+        ----------------------------------------------------------------------
+
         -- actual sprite path gets deduced here
         if shinymon and lmod.exports.providesShinySprites and mod.options:get("useshinies", false) then
           --mod.log:info("pokemon is shiny.")
           local sprite_file = nil
-          sprite_file = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/shiny/".. ctx.species .. uletter .. cform .. ".png"
+          local anim_file_exists = false
+          local sprite_file_anim_opt1 = lmod.exports.modPath .. "/assets/pokemon/".. side .. "_anim" .. "/shiny/".. ctx.species .. uletter .. cform .. ".png"
+          local sprite_file_anim_opt2 = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/shiny/".. "f2_" .. ctx.species .. uletter .. cform .. ".png"
+          if anim_frame then
+            -- check for option 1
+            if helpers.imgExistsBool(sprite_file_anim_opt1) then 
+              sprite_file = sprite_file_anim_opt1
+              anim_file_exists = true
+            elseif helpers.imgExistsBool(sprite_file_anim_opt2) then
+              -- check for option 2
+              sprite_file = sprite_file_anim_opt2
+              anim_file_exists = true              
+            end
+          elseif gen2_anim then
+            -- check for sprite sheet as well
+            sprite_file_anim_opt2 = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/shiny/".. gen2_anim_path .. ctx.species .. uletter .. cform .. ".png"
+            if helpers.imgExistsBool(sprite_file_anim_opt2) then
+              -- check for option 2
+              sprite_file = sprite_file_anim_opt2
+              anim_file_exists = true              
+            end
+          end
+          
+          if not anim_file_exists then
+            -- no animated frame from either source option could be found. skip and show normal static frame
+            sprite_file = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/shiny/".. ctx.species .. uletter .. cform .. ".png"
+          end
+          
           local sprite_exists = helpers.imgExistsBool(sprite_file)
           ctx.trueColor = sprite_exists and lmod.exports.trueColorShinySprites
           --mod.log:info("[ST_SPRITESWAPPER] Loading sprite from file: ".. sprite_file)
           return sprite_exists and sprite_file or path
         else
-          local sprite_file = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/normal/".. ctx.species .. uletter .. cform .. ".png"
+          local sprite_file = nil
+          local anim_file_exists = false
+          local sprite_file_anim_opt1 = lmod.exports.modPath .. "/assets/pokemon/".. side .. "_anim" .. "/normal/" .. ctx.species .. uletter .. cform .. ".png"
+          local sprite_file_anim_opt2 = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/normal/".. "f2_" .. ctx.species .. uletter .. cform .. ".png"
+          if anim_frame then
+            -- check for option 1
+            if helpers.imgExistsBool(sprite_file_anim_opt1) then 
+              sprite_file = sprite_file_anim_opt1
+              anim_file_exists = true
+            elseif helpers.imgExistsBool(sprite_file_anim_opt2) then
+              -- check for option 2
+              sprite_file = sprite_file_anim_opt2
+              anim_file_exists = true              
+            end
+          elseif gen2_anim then
+            -- check for sprite sheet as well
+            sprite_file_anim_opt2 = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/normal/".. gen2_anim_path .. ctx.species .. uletter .. cform .. ".png"
+            if helpers.imgExistsBool(sprite_file_anim_opt2) then
+              -- check for option 2
+              sprite_file = sprite_file_anim_opt2
+              anim_file_exists = true              
+            end
+          end
+          
+          if not anim_file_exists then
+            -- no animated frame from either source option could be found. skip and show normal static frame
+            sprite_file = lmod.exports.modPath .. "/assets/pokemon/".. side .. "/normal/".. ctx.species .. uletter .. cform .. ".png"
+          end
           local sprite_exists = helpers.imgExistsBool(sprite_file)
           --mod.log:info("[ST_SPRITESWAPPER] Loading sprite from file: ".. sprite_file)
           ctx.trueColor = sprite_exists and lmod.exports.trueColorSprites
-          return sprite_exists and sprite_file or path
+          return sprite_exists and sprite_file or next (path, ctx) -- moved the next down here, hopefully this won't break anything! (foreshadowing is a literary device that-)
         end
       end
     else
@@ -197,8 +277,9 @@ return function(mod)
   end)
 
   -- new in 1.0.0: also replace the menu/party icons
-  local Version = require("src.core.GameVersion")
-  which_gen = Version.generation()
+  --local Version = require("src.core.GameVersion")
+  --which_gen = Version.generation()
+  which_gen = mod.generation -- supposedly this works now
   if which_gen >= 0 then -- no longer necessary since it won't crash the game in gen3 anymore in api v3, remove check in next version
     mod.hooks:wrap("pokemon.icon", function(next, path, ctx)
      -- mod.log:info("pokemon.icon hook has fired.")
@@ -246,7 +327,7 @@ return function(mod)
   -- drafting up stuff for next version of the mod
   -- for reference, this would be the way to replace a overworld walk sprite
   local swap_file = mod.path .. "/assets/trainer/" .. "kris.png"
-  mod.content.sprites:patch("SPRITE_RED", { image = swap_file, frames = 6 })
+  --mod.content.sprites:patch("SPRITE_RED", { image = swap_file, frames = 6 })
 
   -- mod.hooks:wrap("player.sprite", function(next, path, ctx)
   --   path = next(path, ctx)
