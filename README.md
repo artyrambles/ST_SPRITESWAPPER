@@ -7,8 +7,8 @@ This mod is meant to be installed alongside any number of compatible Sprite Pack
 - Can change the scale of the backsprites (restart required to apply the setting, only works for gen1 and gen2 for now).
 - Works with gen1, gen2, and gen3.
 - Sprite Pack mods can supply either full color or palette-based sprites. (gen3 only supports full color!)
-- new in v1.3.2: animated sprites are now supported in games that have them! see guide below for how to add them to your sprite pack.
-- Static front and back sprites are supported, as well as animated party menu icons.
+- Static front and back sprites are supported for all gens, as well as animated party menu icons.
+- new in v1.3.2: animated sprites are now supported in games that have them (namely Emerald and Crystal)! see guide below for how to add them to your sprite pack.
 - DV-based shinies are supported for gen1 (if provided by the Sprite Pack), with a mod options toggle to disable them if that is not wanted.
 - Sprite-swapping DV- and IV-based shinies is supported for gen2 and gen3.
 - Custom species added through mods are supported, though it is experimental
